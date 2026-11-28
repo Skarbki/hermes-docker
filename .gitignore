@@ -1,0 +1,5 @@
+.env
+.env.backup.*
+data/
+workspace/
+*.bak
