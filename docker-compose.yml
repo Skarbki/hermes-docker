@@ -1,52 +1,21 @@
-# Hermes Agent + Hermes WebUI (2 containers) - based on the official
-# nesquena/hermes-webui docker-compose.two-container.yml
-# Start:  ./setup.sh && docker compose up -d     ->  http://localhost:8787
+# SIMPLE mode (default): one container - Hermes WebUI runs the agent in-process.
+# Chat works; scheduled jobs/Telegram do NOT run unattended (use docker-compose.full.yml).
+# setup.sh writes COMPOSE_FILE into .env, so plain `docker compose up -d` picks the right file.
 services:
-  hermes-agent:
-    image: nousresearch/hermes-agent:latest
-    container_name: hermes-agent
-    command: gateway run
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:8642:8642"
-    volumes:
-      - ${HERMES_DATA:-./data}:/home/hermes/.hermes
-      - hermes-agent-src:/opt/hermes
-    env_file: .env
-    environment:
-      - HERMES_HOME=/home/hermes/.hermes
-      - HERMES_UID=${UID:-1000}
-      - HERMES_GID=${GID:-1000}
-      - API_SERVER_ENABLED=true
-      - API_SERVER_HOST=0.0.0.0
-      - API_SERVER_KEY=${API_SERVER_KEY:-}
-    networks: [hermes-net]
-
   hermes-webui:
     image: ghcr.io/nesquena/hermes-webui:latest
     container_name: hermes-webui
-    depends_on: [hermes-agent]
     restart: unless-stopped
     ports:
       - "127.0.0.1:8787:8787"
     volumes:
       - ${HERMES_DATA:-./data}:/home/hermeswebui/.hermes
-      - hermes-agent-src:/home/hermeswebui/.hermes/hermes-agent:ro
       - ${HERMES_WORKSPACE:-./workspace}:/workspace
+    env_file: .env
     environment:
       - HERMES_WEBUI_HOST=0.0.0.0
       - HERMES_WEBUI_PORT=8787
       - HERMES_WEBUI_STATE_DIR=/home/hermeswebui/.hermes/webui
-      - HERMES_API_URL=http://hermes-agent:8642
       - WANTED_UID=${UID:-1000}
       - WANTED_GID=${GID:-1000}
-      - HERMES_WEBUI_GATEWAY_API_KEY=${API_SERVER_KEY:-}
       - HERMES_WEBUI_PASSWORD=${HERMES_WEBUI_PASSWORD:-}
-    networks: [hermes-net]
-
-networks:
-  hermes-net:
-    driver: bridge
-
-volumes:
-  hermes-agent-src:   # after upgrading the agent image: see README.md

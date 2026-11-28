@@ -81,6 +81,14 @@ if [ ${#found[@]} -gt 0 ]; then
   esac
 fi
 
+# --- mode ---
+echo
+echo "Mode:"
+echo "  1) Simple - one container (WebUI + agent in-process). Chat only."
+echo "  2) Full   - two containers (WebUI + agent gateway): scheduled jobs and Telegram run unattended."
+mchoice=$(ask "Choose" "1")
+if [ "$mchoice" = "2" ]; then COMPOSE_F="docker-compose.full.yml"; else COMPOSE_F="docker-compose.yml"; fi
+
 # --- UID / GID ---
 CUR_UID=$(id -u); CUR_GID=$(id -g)
 echo
@@ -138,6 +146,7 @@ if [ -n "$TG_TOKEN" ]; then TG_USERS=$(ask "Allowed Telegram user ID(s), comma-s
 
 # --- write .env ---
 {
+  echo "COMPOSE_FILE=$COMPOSE_F"
   echo "UID=$H_UID"
   echo "GID=$H_GID"
   printf '%s=%s\n' API_SERVER_KEY "$(gen 32)"
@@ -151,7 +160,7 @@ if [ -n "$TG_TOKEN" ]; then TG_USERS=$(ask "Allowed Telegram user ID(s), comma-s
 chmod 600 .env
 
 echo
-echo "Done. .env written (permissions 600)."
+echo "Done. .env written (permissions 600). Mode file: $COMPOSE_F"
 echo "Next:  docker compose up -d   ->  http://localhost:8787"
 if [ -z "$PROV_VAL" ]; then echo "No provider key set: run  docker exec -it hermes-agent hermes setup  after start."; fi
 exit 0
